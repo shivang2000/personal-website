@@ -5,6 +5,7 @@ import { Client } from "pg";
 const PASSCODE = "correct-horse-battery-staple";
 const ID = "https://academy.claude.com/courses/claude-platform-101";
 
+// Keep TEST_DATABASE_URL local: Bun drops parallel TLS connections, which Node (on Vercel) doesn't.
 // Needs a local Postgres: `bun run db:start`, or point TEST_DATABASE_URL at a throwaway one.
 // The learn_ticks table there is emptied before every test.
 const url =

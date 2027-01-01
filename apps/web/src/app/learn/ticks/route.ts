@@ -54,8 +54,9 @@ async function ticksAfter({ add, remove }: z.infer<typeof changeSchema>, editabl
   // One connection per request: traffic is tiny, and Neon closes idle ones.
   const client = new Client({
     connectionString: env.DATABASE_URL,
-    connectionTimeoutMillis: 5000,
-    query_timeout: 4000,
+    // Room for Neon to wake from idle, while still answering before the page gives up at 15s.
+    connectionTimeoutMillis: 8000,
+    query_timeout: 5000,
   });
   client.on("error", () => {}); // a dropped connection also rejects the query below
   try {
