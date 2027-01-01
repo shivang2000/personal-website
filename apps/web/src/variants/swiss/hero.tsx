@@ -25,7 +25,10 @@ type ProofRef = (typeof proof)[number]["ref"];
 function source(ref: ProofRef) {
   if (ref.kind === "case") {
     const index = caseStudies.findIndex((study) => study.slug === ref.id);
-    return { href: `#${ref.id}`, label: index >= 0 ? `Case ${pad(index + 1)}` : "Case study" };
+    // Public-employer cases live only on the homepage.
+    return index >= 0
+      ? { href: `#${ref.id}`, label: `Case ${pad(index + 1)}` }
+      : { href: `/#case-${ref.id}`, label: "Case study" };
   }
   return { href: `#${roleId(ref.id)}`, label: ref.id };
 }

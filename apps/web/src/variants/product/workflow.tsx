@@ -10,7 +10,7 @@ import { SectionHead } from "./sections";
 /**
  * Second signature: the same work drawn three ways. When the track scrolls into view the
  * lanes fill once — one slow lane (Then), three panes at once (Next), four quick lanes that
- * converge on review and a human merge (Now). It is an explanation of throughput, so it
+ * converge on review and a human decision to ship (Now). It is an explanation of throughput, so it
  * plays once, uses scaleX + opacity only, and shows the finished state under reduced motion.
  */
 
@@ -83,9 +83,9 @@ function NowScheme() {
 						</span>
 						<span>↓</span>
 						<span className={s.gate}>
-							<span>you · merge</span>
+							<span>you · ship</span>
 							<span className={s.gateOn} style={{ "--gate-delay": `${done + 180}ms` } as CSSProperties}>
-								you · merge
+								you · ship
 							</span>
 						</span>
 					</div>

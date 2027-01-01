@@ -1,6 +1,6 @@
 import { caseStudies, person, roleCaseStudies, stack, type CaseStudy } from "@/lib/data/profile";
 
-export const mailtoHref = `mailto:${person.email}?subject=${encodeURIComponent("Let's talk about a role")}`;
+export const mailtoHref = `mailto:${person.email}?subject=${encodeURIComponent("Let's talk")}`;
 
 function firstNumber(input: string): number | null {
 	const match = input.replace(/,/g, "").match(/\d+(?:\.\d+)?/);
@@ -85,16 +85,17 @@ export const CASE_HASH = "#case-";
  * fills the first screen. Any case not listed here is appended, so new data still renders.
  */
 const caseOrder = [
-	"kubernetes-exit",
-	"trestle-portal",
-	"refund-guarantee",
+	"ai-assistant-booking",
+	"trestle-agents",
 	"factwise-bom",
+	"kubernetes-exit",
+	"refund-guarantee",
 	"trestle-memory",
 	"performance",
 	"zania-soc2",
 	"signup-forensics",
-	"wowrooms-search",
 	"memory-dom",
+	"wowrooms-search",
 	"data-security",
 	"ci-rescue",
 ];

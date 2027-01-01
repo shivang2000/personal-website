@@ -1,24 +1,19 @@
 // ═══════════════════════════════════════════════════════════════
-// Canonical portfolio content — every design variant reads from here.
+// Canonical portfolio content: every design variant reads from here.
 //
-// Sourcing rule: every number below traces to a merged PR or a dated
-// incident note in career-ops/output/achievements-dossier-2026-10-30.md.
-// Do not add a metric that isn't in that dossier.
-//
-// Disclosure rule: the AI travel platform is confidential. Never name
-// the company, link its repos/site, or put a start date next to it.
-// It appears only as anonymized case studies.
+// Every number has a recorded source. Don't add one without it.
+// Keep confidential work anonymous: no names, links or dates.
 // ═══════════════════════════════════════════════════════════════
 
 export const person = {
   name: "Shivang Chheda",
   role: "Product Engineer",
-  // One line a recruiter can repeat to a hiring manager.
-  pitch: "I build the whole product — UI, backend, payments, infra — and then I run it in production.",
+  // One line anyone can repeat.
+  pitch: "I turn vague problems into working product — UI, backend, payments, infra — and then I run it in production.",
   intro:
-    "Full-stack engineer, 4+ years at product startups (mostly US), fully remote. Lately I've been the engineer who owns everything on an AI-native travel platform: React and React Native front ends, a Python payments backend, AWS and Terraform. I work AI-native — parallel Claude Code agents, multi-model review — and I own the design, review, merge and production calls.",
+    "Full-stack engineer with 4+ years at product startups, working directly with founders and product teams to scope the problem, connect the systems and ship the fix. Lately I've worked across the whole of an AI-native travel platform: search and booking inside AI assistants, a Python payments backend, React and React Native front ends, AWS. Coding agents write most of the code. I set the brief, make the risk calls and decide what goes to production.",
   location: "India · overlaps US and EU hours",
-  availability: "Open to founding, product and full-stack roles at AI-native startups.",
+  availability: "Working with US teams, remote since 2024.",
   email: "shivangchheda@gmail.com",
   links: {
     github: "https://github.com/shivang2000",
@@ -29,15 +24,15 @@ export const person = {
 } as const;
 
 /**
- * Headline proof. Short value, short label. Ordered by recruiter impact.
+ * Headline proof. Short value, short label.
  * `ref` points at the case study slug or role company that tells the story.
  */
 export const proof = [
+  { value: "13", unit: "days", label: "from a founder's brief to a live connector for Claude and ChatGPT", ref: { kind: "case", id: "ai-assistant-booking" } },
+  { value: "$100K", unit: "ARR", label: "enterprise client I helped win with a module I owned", ref: { kind: "role", id: "FactWise" } },
+  { value: "27", unit: "tickets", label: "picked up by an agent pipeline I built, with my approval before every merge", ref: { kind: "case", id: "trestle-agents" } },
   { value: "0", unit: "errors", label: "during a live production cutover off Kubernetes", ref: { kind: "case", id: "kubernetes-exit" } },
   { value: "~40%", unit: "", label: "cut in AWS spend, from $500 to $298 a month", ref: { kind: "case", id: "kubernetes-exit" } },
-  { value: "$100K", unit: "ARR", label: "enterprise client won on a module I owned", ref: { kind: "role", id: "FactWise" } },
-  { value: "2–3×", unit: "", label: "self-serve revenue after a portal redesign", ref: { kind: "role", id: "Trestle" } },
-  { value: "1,500+", unit: "PRs", label: "merged across 7 repos in 2026, agent-assisted and human-reviewed", ref: { kind: "case", id: "ci-rescue" } },
 ] as const;
 
 export interface CaseStudy {
@@ -55,35 +50,54 @@ export interface CaseStudy {
 /** Confidential AI travel platform — anonymized. */
 export const caseStudies: CaseStudy[] = [
   {
-    slug: "kubernetes-exit",
-    title: "Taking production off Kubernetes",
-    summary: "Moved a live booking platform from EKS to two EC2 servers with zero errors, and cut the AWS bill by about 40%.",
+    slug: "ai-assistant-booking",
+    title: "Travel search and booking inside AI assistants",
+    summary: "Took a founder's short brief to a live MCP connector for Claude and ChatGPT in 13 days.",
     context: "AI travel platform · confidential",
     problem:
-      "The startup's AWS bill ran about $500 a month while the Kubernetes nodes sat at 3–5% CPU. Vendors had allowlisted one outbound IP, so any migration that changed it would break bookings.",
+      "The founder wanted customers to plan trips from the AI assistants they already use. The brief set the goal but not the rules: what an assistant may see, when it may hold a booking, or how payment should work.",
     approach: [
-      "Right-sized nodes, moved Postgres to Graviton single-AZ and deleted a forgotten Aurora database, all in Terraform.",
-      "Caught that seven 'idle' Elastic IPs were really the load balancer and NAT addresses — releasing them would have taken the site down.",
-      "Migrated production to two Graviton EC2 boxes, carried the vendor-allowlisted IP across, and soaked for 60 minutes before destroying 49 EKS resources.",
+      "Settled the rules first: OAuth sign-in, and nothing is held without a yes to the exact total. Claude can hold some bookings and return a Stripe payment link. ChatGPT searches and prices, then hands over to the website.",
+      "Directed coding agents through the build, with separate agents reviewing their work. I made the product and risk decisions and gave the go for production.",
+      "Ran 58 live checks through a real Claude client: 46 passed, 6 were blocked, and the 6 that failed were fixed and released the same day. Then worked through the founder's own retests.",
     ],
     results: [
-      { value: "0", label: "5xx or Sentry errors through cutover" },
-      { value: "$500 → $298", label: "monthly AWS run-rate" },
-      { value: "49", label: "EKS resources retired" },
+      { value: "13 days", label: "from written brief to a live connector" },
+      { value: "9", label: "kinds of travel searchable from a chat" },
+      { value: "46 of 58", label: "live checks passed first time, and the 6 failures fixed that day" },
+    ],
+    stack: ["MCP", "Python", "FastAPI", "OAuth", "Stripe"],
+  },
+  {
+    slug: "kubernetes-exit",
+    title: "Cutting the AWS bill, then leaving Kubernetes",
+    summary: "Cut AWS spend by about 40% by right-sizing. Two months later, moved the live platform off Kubernetes with zero errors.",
+    context: "AI travel platform · confidential",
+    problem:
+      "The startup's AWS bill ran about $500 a month while the Kubernetes nodes sat at 3–5% CPU. Suppliers only accepted traffic from one approved address, so a migration that changed it would break bookings.",
+    approach: [
+      "Right-sized the servers, moved Postgres to a cheaper ARM instance and deleted a forgotten database, all in Terraform. That took the bill from about $500 to $298 a month.",
+      "Caught that seven 'idle' addresses were really in use by the load balancer and network. Releasing them would have taken the site down.",
+      "Then moved production to two ARM servers, carried the approved address across, and watched it for an hour before retiring the cluster.",
+    ],
+    results: [
+      { value: "0", label: "5xx or Sentry errors through the cutover" },
+      { value: "$500 → $298", label: "monthly AWS run-rate, before the move" },
+      { value: "1 hour", label: "watched live before the old cluster was retired" },
     ],
     stack: ["Terraform", "AWS EC2 / RDS", "Docker Compose", "Cloudflare", "Postgres"],
   },
   {
     slug: "refund-guarantee",
-    title: "A refund guarantee for every booking",
-    summary: "Made 'paid but no ticket' impossible to leave unresolved: any booking that fails after payment is refunded automatically.",
+    title: "Refunds when a booking fails after payment",
+    summary: "Built automatic refunds across 6 booking types for when payment succeeds and the booking doesn't.",
     context: "AI travel platform · confidential",
     problem:
-      "A customer paid AED 630.98 for a flight; the airline vendor rejected the booking after payment. Money captured, no ticket, no refund — and the bug was invisible on the test environment.",
+      "A customer paid for a flight, then the airline supplier rejected the booking. The money was taken, there was no ticket and nothing refunded it. The bug was invisible on the test environment.",
     approach: [
-      "Shipped an inline refund on definitive vendor rejections plus a verify-first sweep with row locks and Stripe idempotency keys.",
-      "Generalized it to flights, trains, eSIM, transfers, hotels and airport services, with verifiers that check whether the vendor actually booked before refunding.",
-      "Along the way found every train and eSIM payment had been orphaned from its booking, and that a redelivered webhook could flip a refund back to paid.",
+      "Refund straight away when the supplier gives a definite no, and sweep every 10 minutes for payments that got stuck.",
+      "Check with the supplier before refunding. If it can't confirm that nothing was booked, alert a person instead of guessing.",
+      "Along the way, found train and eSIM payments that weren't linked to their bookings, and a repeated payment message that could flip a refund back to paid.",
     ],
     results: [
       { value: "6", label: "booking types covered" },
@@ -100,12 +114,12 @@ export const caseStudies: CaseStudy[] = [
     problem:
       "The founder reported users stuck on white pages and redirect loops when signing up with Google or Apple. Nobody knew how many, or on which platform.",
     approach: [
-      "Pulled the telemetry first: 98% of sign-ups were mobile, and Android users never got in 36% of the time against 18% on iOS — some looped 43 times.",
+      "Pulled the telemetry first. Over three days 98% of sign-ups were mobile, and Android users never got in 36% of the time against 18% on iOS. One looped 43 times.",
       "Ruled out the deep-link SDK everyone suspected, and reproduced the real web cause: a hidden captcha that never settled inside the OAuth callback.",
       "Shipped a watchdog and failure screen on the callback, onboarding retries, and an in-app-browser escape hatch.",
     ],
     results: [
-      { value: "98%", label: "of sign-ups found to be mobile" },
+      { value: "98%", label: "of sign-ups on mobile, in a three-day sample" },
       { value: "36% vs 18%", label: "Android vs iOS failure rate isolated" },
       { value: "43", label: "redirect loops for the worst-hit user" },
     ],
@@ -114,17 +128,17 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "performance",
     title: "Making the slow parts fast",
-    summary: "Cut the hotels bundle by 18%, flight filters from 300 ms to 20 ms, and autocomplete from 8 queries a keystroke to 1.",
+    summary: "Cut an uncached city search from about 11 seconds to 4.5, flight filters from 300 ms to 20 ms, and autocomplete from 8 queries a keystroke to 1.",
     context: "AI travel platform · confidential",
     problem:
-      "Flight filters froze the page for a third of a second per click, the hotels route had blown its bundle budget and turned CI red, and every autocomplete keystroke fired eight database queries.",
+      "An uncached hotel search in the busiest city took about 11 seconds. Flight filters froze the page for a third of a second per click, and every autocomplete keystroke fired eight database queries.",
     approach: [
+      "Timed each step of a live search: most of it was waiting on a slow supplier, then a cold database lookup. Shortened the wait, fixed the lookup and pre-loaded the busiest cities. 93 of 100 hotels still came back priced.",
       "Profiled flight filter and sort clicks and removed the long tasks behind them.",
-      "Lazy-loaded the hotel map and lowered the bundle budget so it can't creep back.",
-      "Rewrote destination lookup to one indexed query and batched the lookups, checked against all 326 existing cases.",
+      "Rewrote destination lookup to one indexed query, checked against all 326 existing cases. Lazy-loaded the hotel map, which cut that page from 250 to 204 KB.",
     ],
     results: [
-      { value: "250 → 204 KB", label: "hotels route, gzipped" },
+      { value: "~11 → 4.5 s", label: "uncached search, busiest city, live site" },
       { value: "~300 → ~20 ms", label: "flight filter click" },
       { value: "8 → 1", label: "queries per keystroke" },
     ],
@@ -133,10 +147,10 @@ export const caseStudies: CaseStudy[] = [
   {
     slug: "memory-dom",
     title: "Out of memory, on the phone and the server",
-    summary: "Stopped the Android app and the bookings API running out of memory for heavy users by rendering and returning only what's needed.",
+    summary: "Cut the memory the Android app and the bookings API need for accounts with a lot of bookings, by rendering and returning only what's needed.",
     context: "AI travel platform · confidential",
     problem:
-      "Heavy users crashed the Android app on the Bookings tab, and the same account's bookings request pushed the API server to 625 MB. One response weighed about 443 MB because a profile photo was copied into every booking.",
+      "A test account with hundreds of bookings could run the Android app out of memory on the Bookings tab, and a similar account pushed the API server to 625 MB. One response weighed about 443 MB because a profile photo was copied into every booking.",
     approach: [
       "Switched the bookings list to a windowed FlatList so only rows near the screen exist as native views.",
       "Bounded the bookings endpoint with server-side buckets and limits, and stopped embedding inline images in booking payloads.",
@@ -145,28 +159,27 @@ export const caseStudies: CaseStudy[] = [
     results: [
       { value: "6,390 → 2,095", label: "native views on the Bookings tab" },
       { value: "121 → 68 MB", label: "peak Java heap, no longer climbing" },
-      { value: "54 → 35 MB", label: "peak memory serving a 1,365-booking account" },
+      { value: "54 → 35 MB", label: "peak memory serving a 1,365-booking test account" },
     ],
     stack: ["React Native", "FlatList", "FastAPI", "Python tracemalloc", "React"],
   },
   {
     slug: "data-security",
     title: "Customer data, locked at the database",
-    summary: "Enforced Postgres row-level security on 20 customer tables and closed an edge-cache leak serving private PDFs.",
+    summary: "Enforced Postgres row-level security on 20 customer tables, so one missed filter in the code can't expose someone else's data.",
     context: "AI travel platform · confidential",
     problem:
-      "Customer isolation lived only in application code — one missing WHERE clause from a leak. Separately, the CDN was caching one user's booking PDF and serving it to anyone.",
+      "Keeping one customer's records apart from another's shouldn't depend on every query in the application getting it right.",
     approach: [
       "Wrote 28 forced RLS policies with session-scoped user context and shipped them to production.",
       "Replaced 11 ad-hoc rate limiters with one tiered limiter and capped request bodies.",
-      "Traced the PDF leak to the edge cache and closed it.",
     ],
     results: [
       { value: "20", label: "tables under forced RLS" },
       { value: "28", label: "policies in production" },
       { value: "11 → 1", label: "rate limiters consolidated" },
     ],
-    stack: ["Postgres RLS", "FastAPI", "Cloudflare", "Redis"],
+    stack: ["Postgres RLS", "FastAPI", "Redis"],
   },
   {
     slug: "ci-rescue",
@@ -190,45 +203,43 @@ export const caseStudies: CaseStudy[] = [
 ];
 
 /**
- * Case studies from public employers. Sourced from career-ops cv.md and
- * article-digest.md (verified 2026-10-30) — no metric beyond what's there.
- * `context` names the employer, unlike the confidential set above.
+ * Case studies from public employers. `context` names the employer, unlike
+ * the confidential set above.
  */
 export const roleCaseStudies: CaseStudy[] = [
   {
-    slug: "trestle-portal",
-    title: "A developer portal that sells itself",
-    summary: "Redesigned the developer portal's evaluation flow and drove a 2–3× lift in self-serve revenue.",
-    context: "Trestle · Developer portal",
+    slug: "trestle-agents",
+    title: "From ticket to pull request, with agents",
+    summary: "Built and ran an agent pipeline that took Jira tickets to pull requests, with my approval before every merge.",
+    context: "Trestle · Agent pipeline",
     problem:
-      "Developers arrived to evaluate the API and left before paying. The self-serve funnel leaked at the evaluation step, and the wallet UI left people unsure of their balance.",
+      "Every ticket meant setting up a branch, prompting an agent, waiting, testing and writing up the change by hand. Pull requests arrived with no proof that the change worked.",
     approach: [
-      "Rebuilt the portal homepage around the API evaluation flow so a visitor reaches a working call with less friction.",
-      "Rebuilt the wallet UI with simpler transaction flows and clear balance states.",
-      "Moved auth tokens out of localStorage into HTTP-only cookies in the Java backend, closing an XSS exposure — in a language outside my main stack.",
+      "A scheduled script read Jira and started one manager agent per ticket. The script made no model calls, so looking for work cost nothing.",
+      "Each manager ran planner, builder, reviewer and QA agents in separate worktrees. Every pull request had to carry screenshots, a recording and a diagram of what changed.",
+      "The first version reviewed and tested everything automatically, which used too many tokens. I put second reviews and QA runs behind my yes, and capped the work at five tickets in flight.",
     ],
     results: [
-      { value: "2–3×", label: "self-serve revenue" },
-      { value: "HTTP-only", label: "cookies replace localStorage tokens" },
-      { value: "Day one", label: "owned complex features end to end" },
+      { value: "27", label: "tickets picked up in under four weeks" },
+      { value: "Every merge", label: "needed my approval" },
     ],
-    stack: ["Next.js", "React", "TypeScript", "Java"],
+    stack: ["Claude Code", "T3 Code", "Hermes", "MCP", "Python"],
   },
   {
     slug: "trestle-memory",
     title: "Making a heavy admin portal light",
-    summary: "Led a 13-month memory effort on the developer portal: DOM nodes down 46–56% on every audited page, and one leak cut by 97%.",
+    summary: "Led a 13-month memory effort on the developer portal: DOM nodes at page load down 46–56% on every audited page, and one leak cut by 97%.",
     context: "Trestle · Developer portal",
     problem:
       "The portal's admin pages got heavier the longer people used them. Paging through users left closed drawers alive in memory, and the usage table mounted all 450 rows at once.",
     approach: [
       "Built a heap-snapshot harness and traced the retained memory to closed MUI drawers that stayed mounted; drawers now unmount after their exit transition.",
       "Windowed the usage table in about 60 lines instead of adding a library, so only the rows on screen exist.",
-      "Added timer-cleanup hooks, Chart.js teardown and memoized rows, then CI budgets for bundle size, memory and Lighthouse so it can't creep back. Measured with forced-GC snapshots in the lab.",
+      "Added timer-cleanup hooks, Chart.js teardown and memoized rows, then a bundle-size check in CI. Measured in the lab, with garbage collection forced before each snapshot.",
     ],
     results: [
       { value: "+13.3 → +0.4 MB", label: "memory kept per cycle on the admin Users page" },
-      { value: "13,200 → 1,220", label: "DOM nodes on the same page" },
+      { value: "13,200 → 1,220", label: "DOM nodes there after six cycles of use" },
       { value: "450 → 19", label: "table rows mounted at once" },
     ],
     stack: ["React", "MUI", "Redux", "Chart.js", "Chrome DevTools", "Jenkins"],
@@ -242,8 +253,8 @@ export const roleCaseStudies: CaseStudy[] = [
       "Enterprise buyers of an AI compliance agent expect SOC 2 Type II workflows built into the product, not bolted on.",
     approach: [
       "Implemented the SOC 2 Type II features in the agent's React front end.",
-      "Worked across US time zones with product and backend to ship them reliably.",
-      "Cut production bugs along the way to raise trust in the platform.",
+      "Worked across time zones with the US product and backend teams.",
+      "Built the third-party risk assessment portal and single sign-on alongside them.",
     ],
     results: [
       { value: "SOC 2 Type II", label: "features shipped in the AI agent" },
@@ -254,7 +265,7 @@ export const roleCaseStudies: CaseStudy[] = [
   {
     slug: "factwise-bom",
     title: "A Bill of Materials that scales",
-    summary: "Owned the BOM module end to end — recursive trees of hundreds of items — and helped win a $100K ARR client.",
+    summary: "Owned the BOM module end to end, took it from 15 items to 600, and helped win a $100K ARR client.",
     context: "FactWise · Procurement SaaS",
     problem:
       "The Bill of Materials view slowed down as trees grew past a hundred nested items — exactly the scale an enterprise prospect worked at.",
@@ -264,8 +275,8 @@ export const roleCaseStudies: CaseStudy[] = [
       "Mentored two to three engineers on the architecture so they could ship modules on their own.",
     ],
     results: [
-      { value: "$100K", label: "ARR enterprise client won" },
-      { value: "100s", label: "of nested items per tree" },
+      { value: "$100K", label: "ARR enterprise client it helped win" },
+      { value: "600", label: "items in one tree, up from 15" },
       { value: "1 node", label: "re-renders per edit" },
     ],
     stack: ["React", "Redux", "TypeScript"],
@@ -291,9 +302,7 @@ export const roleCaseStudies: CaseStudy[] = [
 ];
 
 /**
- * How the way I build has changed. The user's own account (2026-10-30),
- * anchored to sourced examples: the FactWise BOM module (hand-typed, weeks)
- * and Stripe promo codes on 7 checkout flows (dossier: 2 days).
+ * How the way I build has changed, each stage anchored to a sourced example.
  */
 export const workflow = {
   title: "I keep rebuilding how I build",
@@ -315,8 +324,8 @@ export const workflow = {
     {
       era: "Now",
       setup: "T3 Code orchestration",
-      body: "Agents run in isolated worktrees with multi-model review, and I own the design, review, merge and release. Complex changes land in one to two days.",
-      example: "Promo codes on 7 checkout flows · 2 days",
+      body: "Agents build in isolated worktrees and review each other's work. I set the brief, make the risk calls and decide what goes to production.",
+      example: "Promo codes on 7 checkout flows · built in 2 days",
     },
   ],
 } as const;
@@ -356,27 +365,27 @@ export interface Role {
   location: string;
   metric: string;
   summary: string;
-  /** Fuller account for the experience section. Sourced from career-ops cv.md. */
+  /** Fuller account for the experience section. */
   highlights: string[];
   stack: string[];
 }
 
-/** Public employment history. The confidential platform is intentionally absent. */
+/** Public employment history. */
 export const roles: Role[] = [
   {
     company: "Trestle",
     title: "Software Engineer, Frontend",
     period: "2025 — now",
     location: "Remote · US",
-    metric: "2–3× self-serve revenue",
+    metric: "New product, first version to live",
     summary:
-      "Redesigned the developer portal's evaluation flow and rebuilt the wallet UI. Moved auth tokens from localStorage to HTTP-only cookies in the Java backend.",
+      "Main front-end author of the Decision Console, from first version to production. Built an agent pipeline for Jira tickets, and led a 13-month memory effort on the developer portal.",
     highlights: [
-      "Redesigned the developer portal homepage around the API evaluation flow, driving a 2–3× increase in self-serve revenue.",
-      "Rebuilt the wallet UI with simpler transaction flows and clear balance states, cutting user confusion and support load.",
-      "Led a 13-month, ~90-ticket memory effort on the portal: DOM nodes down 46–56% on every audited page, an admin-page leak cut 97% (+13.3 → +0.4 MB per cycle), and a windowed usage table (450 → 19 mounted rows, heap −53%).",
-      "Owned complex features from day one — diagnosis, design and production — without hand-holding.",
-      "Moved auth tokens from localStorage to HTTP-only cookies in the Java backend, closing an XSS exposure; ramped on Java with AI tooling.",
+      "Main front-end author of the Decision Console, a customer-facing product, from its first version to production.",
+      "Built and ran an agent pipeline that took Jira tickets to pull requests, with my approval before every merge. It picked up 27 tickets in under four weeks.",
+      "Redesigned the developer portal homepage around how developers evaluate the API, and rebuilt the wallet UI with clearer transaction flows and balance states.",
+      "Led a 13-month, ~90-ticket memory effort on the portal. In lab tests, DOM nodes at page load fell 46–56% on every audited page, an admin-page leak shrank 97% (+13.3 → +0.4 MB per cycle), and a windowed usage table went from 450 to 19 mounted rows.",
+      "Built HTTP-only cookie sign-in across the front end and two Java backends.",
     ],
     stack: ["Next.js", "React", "TypeScript", "MUI", "Java"],
   },
@@ -389,8 +398,8 @@ export const roles: Role[] = [
     summary: "Built SOC 2 Type II features inside an AI compliance agent that helped close a new enterprise customer.",
     highlights: [
       "Implemented SOC 2 Type II compliance features inside an AI compliance agent, contributing directly to closing a new enterprise client.",
-      "Worked with US product and engineering teams across time zones on an AI-driven platform.",
-      "Reduced production bugs, raising the platform's reliability and user trust.",
+      "Built the third-party risk assessment portal and single sign-on for client accounts.",
+      "Worked across time zones with the US product and backend teams.",
     ],
     stack: ["React", "TypeScript", "AI agents"],
   },
@@ -404,8 +413,8 @@ export const roles: Role[] = [
       "Owned the Bill of Materials module: recursive trees of hundreds of items, with per-node Redux selectors so one edit never re-renders the tree. Mentored junior engineers.",
     highlights: [
       "Owned the Bill of Materials module end to end, helping secure a $100K ARR enterprise client.",
-      "Designed recursive BOM trees of hundreds of nested items, with per-node Redux selectors so one edit never re-renders the tree.",
-      "Built data-heavy dashboards for real-time bid analysis, pricing trends and purchase decisions inside a large legacy codebase, without performance regressions.",
+      "Took the BOM view from 15 items to 600 with recursive trees and per-node Redux selectors, so one edit never re-renders the tree.",
+      "Built data-heavy dashboards for real-time bid analysis, pricing trends and purchase decisions inside a large legacy codebase.",
       "Mentored two to three junior engineers on architecture and code review until they shipped modules on their own.",
     ],
     stack: ["React", "Redux", "TypeScript"],
@@ -421,7 +430,7 @@ export const roles: Role[] = [
       "Built a high-performance hotel search API in Go — the platform's core search layer — that held festival peak traffic without degradation.",
       "Led the front end of the vendor mobile app (bookings, inventory, real-time availability) and built its Node.js / Express services on Prisma.",
       "Built an internal booking management app end to end in Next.js, Express and Prisma, deployed on AWS with Docker.",
-      "Designed vendor-to-operations workflows that reduced booking conflicts and made fulfilment more reliable.",
+      "Designed the booking workflow between hotel vendors and the operations team.",
     ],
     stack: ["Go", "Node.js", "Next.js", "Prisma"],
   },
@@ -441,7 +450,7 @@ export const openWork: OpenWork[] = [
     kind: "Open source · MCP",
     summary: "A terminal an AI agent and a human can drive at the same time.",
     detail:
-      "MCP server over tmux with write-lock arbitration — grab the keyboard and the agent pauses, let go and it resumes. Five-package Bun monorepo, 600+ tests, core package on npm.",
+      "MCP server over tmux with write-lock arbitration: grab the keyboard and the agent pauses, let go and it resumes. Eight-package Bun monorepo, 600+ tests, published on npm under @termbridge.",
     href: "https://github.com/shivang2000/termbridge",
   },
   {
@@ -451,6 +460,14 @@ export const openWork: OpenWork[] = [
     detail:
       "Self-hosted pipeline: alert → Claude triage → Claude Code fix in an isolated worktree → draft PR with a second-pass review. Never auto-merges.",
     href: "https://github.com/shivang2000/sentry-fixer-bot",
+  },
+  {
+    name: "n8n-nodes-trestle",
+    kind: "Public integration · contributor",
+    summary: "Trestle's phone and contact checks as an n8n node.",
+    detail:
+      "One of seven contributors. Moved it to n8n's authenticated request helper, fixed how results link back to their input items, and kept its dependencies patched.",
+    href: "https://github.com/TrestleIQ/n8n-nodes-trestle",
   },
   {
     name: "Archestra",
@@ -467,7 +484,7 @@ export const stack = [
   { label: "Every day", items: ["TypeScript", "React 19", "Next.js", "React Native / Expo", "Tailwind", "Python", "FastAPI", "Postgres"] },
   { label: "Production", items: ["Stripe", "Redis", "Terraform", "AWS", "Cloudflare", "Docker", "GitHub Actions"] },
   { label: "Observability", items: ["Sentry", "PostHog", "k6 load tests"] },
-  { label: "AI", items: ["Claude Code", "MCP", "LangGraph", "Multi-agent review"] },
+  { label: "AI", items: ["Claude Code", "MCP servers", "T3 Code", "Multi-model review"] },
 ] as const;
 
 export const howIWork = [
@@ -481,6 +498,6 @@ export const howIWork = [
   },
   {
     title: "AI-native, human-accountable",
-    body: "I run parallel coding agents with multi-model review. The design, the review and the merge are mine.",
+    body: "Coding agents build and review in parallel. The brief, the risk calls and the decision to ship are mine.",
   },
 ] as const;
