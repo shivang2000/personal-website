@@ -71,6 +71,8 @@ Server (`packages/env/src/server.ts`):
 Web (`packages/env/src/web.ts`):
 
 - `NEXT_PUBLIC_SERVER_URL` - Server API URL
+- `DATABASE_URL` - Neon Postgres that stores the `/learn` ticks (set by the Vercel integration)
+- `LEARN_PASSCODE` - Unlocks editing on `/learn`, at least 16 characters
 
 ### UI Stack
 

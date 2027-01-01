@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   // /_next/image, so the optimizer 404s in production. Serve files as-is and
   // ship right-sized assets from /public instead.
   images: { unoptimized: true },
+  rewrites: async () => [{ source: "/learn", destination: "/learn.html" }],
 };
 
 export default nextConfig;
