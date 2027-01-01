@@ -77,6 +77,7 @@ p{margin:0;max-width:68ch}a{color:inherit}
 .sync label{flex:1 1 220px;font-size:14px}
 .sync input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border:0;border-radius:7px;background:#fff;color:#14161a;font:16px Inter,system-ui,sans-serif}
 .tick input:disabled{opacity:.55;cursor:not-allowed}
+.bar{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:12px 20px;align-items:center;justify-content:center;background:#7c2506;color:#fff;padding:12px max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -99,6 +100,8 @@ p{margin:0;max-width:68ch}a{color:inherit}
 </div></section>
 
 <main id="path"></main>
+
+<div class="bar" id="bar" hidden><p id="warn"></p><button class="btn alt" type="button" id="dismiss">Dismiss</button></div>
 
 <footer class="band foot"><div class="in">
 <p>Ticks sync to every device that opens this page. They don't sync to Academy. Only someone with the passcode can change them.</p>
@@ -185,7 +188,7 @@ const S=[
  b:'Deploy your agent on one cloud, with logs and a spending limit.'}];
 
 const $=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]));
-let done=new Set,loaded=false,edit=false;
+let done=new Set,saved=new Set,loaded=false,edit=false;
 const all=[];
 S.forEach((s,i)=>{s.items=[];s.legs.forEach(l=>[[l.a,0],[l.o,1]].forEach(([g,out])=>(g||[]).forEach(x=>{x.out=out;x.s=i;x.id=x.u;s.items.push(x)})));s.make={id:'build-'+(i+1),t:s.b,k:'Build',s:i,mk:1};s.items.push(s.make);all.push(...s.items)});
 let no=0;all.forEach(x=>{if(!x.mk)x.no=++no});
@@ -206,31 +209,43 @@ function draw(){const m=$('map'),ol=m.querySelector('ol');if(!ol)return;const W1
  const b=m.getBoundingClientRect(),p=[...ol.querySelectorAll('i')].map(x=>{const q=x.getBoundingClientRect();return[q.left-b.left+q.width/2,q.top-b.top+q.height/2]});
  let d='M'+p[0];for(let i=1;i<p.length;i++){const[a,y]=p[i-1],[x,z]=p[i];if(Math.abs(y-z)<4)d+=`L${x} ${z}`;else{const o=(a>W1/2?1:-1)*W1/n*.62;d+=`C${a+o} ${y} ${x+o} ${z} ${x} ${z}`}}
  m.querySelector('path').setAttribute('d',d)}
-function paint(){const cur=all.find(x=>!done.has(x.id));
+function paint(){const cur=loaded?all.find(x=>!done.has(x.id)):null;
+ // Redrawing replaces the focused link or button, so find its replacement afterwards.
+ const f=document.activeElement,again=$('next').contains(f)?(f.id==='mark'?'#mark':'#next a'):$('map').contains(f)?`#map a[href="${f.getAttribute('href')}"]`:'';
  document.querySelectorAll('[data-id]').forEach(x=>{const on=done.has(x.dataset.id);x.classList.toggle('done',on);x.classList.toggle('cur',!!cur&&x.dataset.id===cur.id);const c=x.querySelector('input');c.checked=on;c.disabled=!edit});
- S.forEach((s,i)=>{const q=s.items.filter(x=>done.has(x.id)).length;document.querySelector(`[data-c="${i}"]`).textContent=[`${q} of ${s.items.length} done`,hrs(s.items)&&hrs(s.items)+' on Academy'].filter(Boolean).join(' · ')});
- $('map').innerHTML='<svg aria-hidden="true"><path fill="none" stroke="#8fc3c7" stroke-width="4"/></svg><ol>'+S.map((s,i)=>{const q=s.items.filter(x=>done.has(x.id)).length;return`<li><a href="#stage-${i+1}" class="${q===s.items.length?'full':cur&&cur.s===i?'now':''}"><i>${i+1}</i><span>${e(s.t)}<span>${q} of ${s.items.length}</span></span></a></li>`}).join('')+'</ol>';draw();
- $('reset').hidden=!edit;$('next').innerHTML=!loaded?'<strong>Finding your next step</strong><small>It appears here once your ticks load.</small>':cur?`<small>${done.size?'Next up':'Start here'}, stage ${cur.s+1}: ${e(S[cur.s].t)}</small><strong>${cur.mk?'Build: ':cur.no+'. '}${e(cur.t)}</strong><small>${e(cur.mk?'Do this before the next stage':(cur.out?'Outside Academy · ':'On Academy · ')+meta(cur))}</small><div class="row">${cur.mk?`<a class="btn" href="#stage-${cur.s+1}">See the stage</a>`:`<a class="btn" href="${e(cur.u)}" target="_blank" rel="noopener">Open</a>`}${edit?'<button class="btn alt" type="button" id="mark">Mark done</button>':''}</div>`:'<strong>Path complete</strong><small>Every step is ticked.</small>'}
+ S.forEach((s,i)=>{const q=s.items.filter(x=>done.has(x.id)).length;document.querySelector(`[data-c="${i}"]`).textContent=[loaded&&`${q} of ${s.items.length} done`,hrs(s.items)&&hrs(s.items)+' on Academy'].filter(Boolean).join(' · ')});
+ $('map').innerHTML='<svg aria-hidden="true"><path fill="none" stroke="#8fc3c7" stroke-width="4"/></svg><ol>'+S.map((s,i)=>{const q=s.items.filter(x=>done.has(x.id)).length;return`<li><a href="#stage-${i+1}" class="${q===s.items.length?'full':cur&&cur.s===i?'now':''}"><i>${i+1}</i><span>${e(s.t)}<span>${loaded?`${q} of ${s.items.length}`:''}</span></span></a></li>`}).join('')+'</ol>';draw();
+ $('reset').hidden=!edit;$('next').innerHTML=!loaded?'<strong>Finding your next step</strong><small>It appears here once your ticks load.</small>':cur?`<small>${done.size?'Next up':'Start here'}, stage ${cur.s+1}: ${e(S[cur.s].t)}</small><strong>${cur.mk?'Build: ':cur.no+'. '}${e(cur.t)}</strong><small>${e(cur.mk?'Do this before the next stage':(cur.out?'Outside Academy · ':'On Academy · ')+meta(cur))}</small><div class="row">${cur.mk?`<a class="btn" href="#stage-${cur.s+1}">See the stage</a>`:`<a class="btn" href="${e(cur.u)}" target="_blank" rel="noopener">Open</a>`}${edit?'<button class="btn alt" type="button" id="mark">Mark done</button>':''}</div>`:'<strong>Path complete</strong><small>Every step is ticked.</small>';if(again)document.querySelector(again)?.focus({preventScroll:true})}
 // Every request goes through one queue, so an older reply can never overwrite a newer tick.
 let queue=Promise.resolve(),waiting=0;
 const say=(t,o={})=>{$('msg').textContent=t;$('unlock').hidden=!o.unlock;$('retry').hidden=!o.retry};
 const VIEW='View only. Enter the passcode to tick steps on this device.';
+// A failed save can happen far down the page, so its message is pinned until dismissed or the next change.
+const fail=(t,o)=>{say(t,o);$('warn').textContent=t;$('bar').hidden=false};
 async function call(method,body){const res=await fetch('/learn/ticks',{method,body:body&&JSON.stringify(body),headers:{'content-type':'application/json'},signal:AbortSignal.timeout(15000)});
- const d=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(d.error||'The site didn\'t answer.'),{status:res.status});return d}
-const take=d=>{loaded=true;edit=d.canEdit;if(!waiting)done=new Set(d.ticks);paint()};
-function load(){return queue=queue.then(async()=>{try{take(await call('GET'));edit?say('Ticks are up to date.'):say(VIEW,{unlock:true})}catch(x){say((loaded?'Couldn\'t refresh, so this may be out of date. ':'Couldn\'t load your ticks. ')+(x.status?x.message:'Check your connection.'),{retry:true})}})}
-function change(add,remove){const was=new Set(done);add=add.filter(i=>!was.has(i));remove=remove.filter(i=>was.has(i));if(!add.length&&!remove.length)return;
+ const d=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(d.error||'The site didn\'t answer.'),{status:res.status});
+ if(method!=='POST'&&!Array.isArray(d.ticks))throw new Error('unreadable reply');return d}
+const settle=()=>{if(!waiting)done=new Set(saved);paint()};
+const take=d=>{loaded=true;edit=d.canEdit;saved=new Set(d.ticks);settle()};
+const why=x=>x.status?x.message:'Check your connection.';
+function load(){return queue=queue.then(async()=>{try{take(await call('GET'));edit?say('Ticks are up to date.'):say(VIEW,{unlock:true})}catch(x){say((loaded?'Couldn\'t refresh, so this may be out of date. ':'Couldn\'t load your ticks. ')+why(x),{retry:true})}})}
+function change(add,remove){if(!waiting)$('bar').hidden=true;add=add.filter(i=>!done.has(i));remove=remove.filter(i=>done.has(i));if(!add.length&&!remove.length)return;
  add.forEach(i=>done.add(i));remove.forEach(i=>done.delete(i));waiting++;say('Saving…');paint();
- queue=queue.then(async()=>{try{const d=await call('PATCH',{add,remove});waiting--;take(d);if(!waiting)say('Saved.')}
-  catch(x){waiting--;add.forEach(i=>done.delete(i));remove.forEach(i=>done.add(i));if(x.status===401)edit=false;paint();
-   x.status===401?say('Not saved: the passcode changed. Enter the new one.',{unlock:true}):say('Not saved, so that change is undone. '+(x.status?x.message:'Check your connection.'),{retry:true})}})}
+ queue=queue.then(async()=>{let x;try{const d=await call('PATCH',{add,remove});waiting--;take(d)}catch(e){x=e;waiting--}
+  if(x?.status===401){edit=false;settle();return fail('Not saved: the passcode changed. Enter the new one at the top.',{unlock:true})}
+  // The save may have gone through with only the reply lost, so look before saying it failed.
+  if(x){try{take(await call('GET'))}catch{settle();return fail('Couldn\'t confirm that change, so this shows your last saved ticks. '+why(x),{retry:true})}
+   if(add.some(i=>!saved.has(i))||remove.some(i=>saved.has(i)))return fail('Not saved, so that change is undone. '+why(x),{retry:true})}
+  if(!waiting&&$('bar').hidden)say('Saved.')})}
+$('dismiss').addEventListener('click',()=>{$('bar').hidden=true});
 $('path').addEventListener('change',v=>{const id=v.target.closest('[data-id]').dataset.id;v.target.checked?change([id],[]):change([],[id])});
-$('next').addEventListener('click',v=>{if(v.target.id!=='mark')return;change([all.find(x=>!done.has(x.id)).id],[]);$('mark')?.focus()});
-$('retry').addEventListener('click',()=>{say('Loading ticks…');load()});
+// detail > 1 is the rest of a double-click, which would otherwise tick the following step too.
+$('next').addEventListener('click',v=>{if(v.target.id==='mark'&&v.detail<2)change([all.find(x=>!done.has(x.id)).id],[])});
+$('retry').addEventListener('click',()=>{$('bar').hidden=true;say('Loading ticks…');load()});
 $('unlock').addEventListener('submit',async v=>{v.preventDefault();$('go').disabled=true;try{await call('POST',{passcode:$('passcode').value});$('passcode').value='';await load()}catch(x){say(x.status?x.message:'Couldn\'t check the passcode. Check your connection.',{unlock:true})}$('go').disabled=false});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)load()});
 const clear0='<button type="button" id="clear">Clear my ticks</button>';
-$('reset').addEventListener('click',v=>{const i=v.target.id;if(i==='clear')$('reset').innerHTML='<button type="button" id="yes">Yes, clear every tick</button> <button type="button" id="keep">Keep them</button>';else if(i==='yes'||i==='keep'){if(i==='yes')change([],[...done]);$('reset').innerHTML=clear0}});
+$('reset').addEventListener('click',v=>{const i=v.target.id;if(i==='clear')$('reset').innerHTML='<button type="button" id="yes">Yes, clear every tick</button> <button type="button" id="keep">Keep them</button>',$('keep').focus();else if(i==='yes'||i==='keep'){if(i==='yes')change([],[...done]);$('reset').innerHTML=clear0;$('clear').focus()}});
 paint();load();const ro=new ResizeObserver(draw);ro.observe($('map'));document.fonts?.ready.then(draw);
 }</script>
 </body>

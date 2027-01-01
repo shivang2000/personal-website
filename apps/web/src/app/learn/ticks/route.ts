@@ -37,7 +37,18 @@ function canEdit(req: Request) {
   return Boolean(key && sent && same(sent, key));
 }
 
-/** Applies the change and reads the list back in one transaction. */
+// One statement, so it is atomic and costs a single round trip. The final SELECT can't see
+// the writes beside it, so it works out the new list from $1 and $2 itself.
+const APPLY = `
+  WITH gone AS (DELETE FROM learn_ticks WHERE id = ANY($2::text[])),
+  added AS (INSERT INTO learn_ticks SELECT DISTINCT unnest($1::text[]) ON CONFLICT DO NOTHING)
+  SELECT id FROM learn_ticks WHERE id <> ALL($2::text[])
+  UNION SELECT unnest($1::text[])`;
+
+const hasCode = (error: unknown, ...codes: string[]) =>
+  error instanceof Error && "code" in error && codes.includes(String(error.code));
+
+/** Applies the change and returns the new list. */
 async function ticksAfter({ add, remove }: z.infer<typeof changeSchema>, editable: boolean) {
   if (!env.DATABASE_URL) return fail("The database for ticks isn't set up yet.", 503);
   // One connection per request: traffic is tiny, and Neon closes idle ones.
@@ -49,18 +60,16 @@ async function ticksAfter({ add, remove }: z.infer<typeof changeSchema>, editabl
   client.on("error", () => {}); // a dropped connection also rejects the query below
   try {
     await client.connect();
-    // Created here so a new database, or a preview branch of it, needs no migration step.
-    await client.query("CREATE TABLE IF NOT EXISTS learn_ticks (id text PRIMARY KEY)");
-    await client.query("BEGIN");
-    if (add.length) {
-      await client.query(
-        "INSERT INTO learn_ticks SELECT DISTINCT unnest($1::text[]) ON CONFLICT DO NOTHING",
-        [add],
-      );
-    }
-    if (remove.length) await client.query("DELETE FROM learn_ticks WHERE id = ANY($1)", [remove]);
-    const { rows } = await client.query<{ id: string }>("SELECT id FROM learn_ticks");
-    await client.query("COMMIT");
+    const apply = () => client.query<{ id: string }>(APPLY, [add, remove]);
+    const { rows } = await apply().catch(async (error: unknown) => {
+      if (!hasCode(error, "42P01")) throw error;
+      // New database: make the table here so no migration step is needed. Two first requests
+      // can collide on this, and the loser can carry on.
+      await client.query("CREATE TABLE IF NOT EXISTS learn_ticks (id text PRIMARY KEY)").catch((e) => {
+        if (!hasCode(e, "23505", "42P07")) throw e;
+      });
+      return apply();
+    });
     return reply({ ticks: rows.map((row) => row.id), canEdit: editable });
   } catch (error) {
     // Only the message: the full error can carry connection details.

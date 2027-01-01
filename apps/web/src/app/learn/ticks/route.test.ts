@@ -26,6 +26,12 @@ test("a brand-new database works with no setup step", async () => {
   expect(await (await GET(request("GET"))).json()).toEqual({ ticks: [], canEdit: false });
 });
 
+test("the first requests to a new database can arrive together", async () => {
+  await db.query("DROP TABLE learn_ticks");
+  const all = await Promise.all(Array.from({ length: 8 }, () => GET(request("GET"))));
+  expect(all.map((res) => res.status)).toEqual(Array(8).fill(200));
+});
+
 beforeEach(async () => {
   await db.query("CREATE TABLE IF NOT EXISTS learn_ticks (id text PRIMARY KEY)");
   await db.query("TRUNCATE learn_ticks");
