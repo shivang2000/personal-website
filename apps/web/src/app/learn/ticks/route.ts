@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { env } from "@personal-website/env/web";
 import { Client } from "pg";
@@ -9,8 +9,10 @@ export const dynamic = "force-dynamic";
 
 const COOKIE = "learn_key";
 const YEAR = 60 * 60 * 24 * 365;
-// shortcut: no attempt limit, so the passcode must be long. Add one before allowing short passcodes.
-const MIN_PASSCODE = 16;
+const MIN_PASSCODE = 8;
+// Shared by everyone, so switching IP addresses doesn't buy more guesses. Someone can use them up
+// and delay unlocking a new device, but devices already unlocked aren't affected.
+const GUESSES_PER_HOUR = 10;
 
 const ids = z.array(z.string().min(1).max(300)).max(200).default([]);
 const changeSchema = z
@@ -25,10 +27,15 @@ const reply = (body: unknown, status = 200, headers: Record<string, string> = {}
   Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
 const fail = (error: string, status: number) => reply({ error }, status);
 
-/** The cookie value this passcode unlocks with, or null while the passcode isn't set up. */
+/**
+ * The cookie value that unlocks editing, or null while setup is incomplete. It is keyed with
+ * DATABASE_URL, which holds a strong secret: a plain hash of a short passcode could be guessed
+ * through the cookie, skipping the guess limit.
+ */
 function expectedKey() {
-  const passcode = env.LEARN_PASSCODE;
-  return passcode && passcode.length >= MIN_PASSCODE ? hash(passcode) : null;
+  const { DATABASE_URL: secret, LEARN_PASSCODE: passcode } = env;
+  if (!secret || !passcode || passcode.length < MIN_PASSCODE) return null;
+  return createHmac("sha256", secret).update(passcode).digest("hex");
 }
 
 function canEdit(req: Request) {
@@ -45,11 +52,22 @@ const APPLY = `
   SELECT id FROM learn_ticks WHERE id <> ALL($2::text[])
   UNION SELECT unnest($1::text[])`;
 
-const hasCode = (error: unknown, ...codes: string[]) =>
-  error instanceof Error && "code" in error && codes.includes(String(error.code));
+// Counts the guess and returns the total in one statement, so parallel guesses can't slip past.
+const COUNT_GUESS = `
+  INSERT INTO learn_guesses AS g VALUES (1, 1, now())
+  ON CONFLICT (id) DO UPDATE SET
+    n = CASE WHEN g.since < now() - interval '1 hour' THEN 1 ELSE g.n + 1 END,
+    since = CASE WHEN g.since < now() - interval '1 hour' THEN now() ELSE g.since END
+  RETURNING n`;
 
-/** Applies the change and returns the new list. */
-async function ticksAfter({ add, remove }: z.infer<typeof changeSchema>, editable: boolean) {
+// The lock makes simultaneous first requests to a new database take turns.
+const CREATE_TABLES = `
+  SELECT pg_advisory_xact_lock(hashtext('learn'));
+  CREATE TABLE IF NOT EXISTS learn_ticks (id text PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS learn_guesses (id int PRIMARY KEY, n int NOT NULL, since timestamptz NOT NULL)`;
+
+/** Runs the work on one connection, turning any database trouble into an error reply. */
+async function withDatabase(work: (client: Client) => Promise<Response>) {
   if (!env.DATABASE_URL) return fail("The database for ticks isn't set up yet.", 503);
   // One connection per request: traffic is tiny, and Neon closes idle ones.
   const client = new Client({
@@ -61,17 +79,12 @@ async function ticksAfter({ add, remove }: z.infer<typeof changeSchema>, editabl
   client.on("error", () => {}); // a dropped connection also rejects the query below
   try {
     await client.connect();
-    const apply = () => client.query<{ id: string }>(APPLY, [add, remove]);
-    const { rows } = await apply().catch(async (error: unknown) => {
-      if (!hasCode(error, "42P01")) throw error;
-      // New database: make the table here so no migration step is needed. Two first requests
-      // can collide on this, and the loser can carry on.
-      await client.query("CREATE TABLE IF NOT EXISTS learn_ticks (id text PRIMARY KEY)").catch((e) => {
-        if (!hasCode(e, "23505", "42P07")) throw e;
-      });
-      return apply();
+    return await work(client).catch(async (error: unknown) => {
+      // 42P01 is a missing table: make them here so a new database needs no migration step.
+      if (!(error instanceof Error && "code" in error && error.code === "42P01")) throw error;
+      await client.query(CREATE_TABLES);
+      return work(client);
     });
-    return reply({ ticks: rows.map((row) => row.id), canEdit: editable });
   } catch (error) {
     // Only the message: the full error can carry connection details.
     console.error("learn ticks: database call failed:", error instanceof Error ? error.message : "");
@@ -80,6 +93,13 @@ async function ticksAfter({ add, remove }: z.infer<typeof changeSchema>, editabl
     await client.end().catch(() => {});
   }
 }
+
+/** Applies the change and returns the new list. */
+const ticksAfter = ({ add, remove }: z.infer<typeof changeSchema>, editable: boolean) =>
+  withDatabase(async (client) => {
+    const { rows } = await client.query<{ id: string }>(APPLY, [add, remove]);
+    return reply({ ticks: rows.map((row) => row.id), canEdit: editable });
+  });
 
 export function GET(req: Request) {
   return ticksAfter({ add: [], remove: [] }, canEdit(req));
@@ -94,12 +114,19 @@ export async function PATCH(req: Request) {
 
 export async function POST(req: Request) {
   const key = expectedKey();
-  if (!key) return fail("The passcode isn't set up yet, or is under 16 characters.", 503);
+  const passcode = env.LEARN_PASSCODE;
+  if (!key || !passcode) return fail("The passcode or database isn't set up yet.", 503);
   const body = unlockSchema.safeParse(await req.json().catch(() => null));
-  if (!body.success || !same(hash(body.data.passcode), key)) {
-    return fail("That passcode isn't right.", 401);
-  }
-  return reply({ canEdit: true }, 200, {
-    "set-cookie": `${COOKIE}=${key}; Path=/learn; Max-Age=${YEAR}; HttpOnly; Secure; SameSite=Strict`,
+  if (!body.success) return fail("That passcode isn't right.", 401);
+  return withDatabase(async (client) => {
+    const { rows } = await client.query<{ n: number }>(COUNT_GUESS);
+    if ((rows[0]?.n ?? Infinity) > GUESSES_PER_HOUR) {
+      return fail("Too many wrong passcodes. Try again in an hour.", 429);
+    }
+    if (!same(body.data.passcode, passcode)) return fail("That passcode isn't right.", 401);
+    await client.query("DELETE FROM learn_guesses");
+    return reply({ canEdit: true }, 200, {
+      "set-cookie": `${COOKIE}=${key}; Path=/learn; Max-Age=${YEAR}; HttpOnly; Secure; SameSite=Strict`,
+    });
   });
 }

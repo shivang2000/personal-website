@@ -1,8 +1,10 @@
 import { afterAll, beforeEach, expect, mock, test } from "bun:test";
 
+import { createHash, createHmac } from "node:crypto";
+
 import { Client } from "pg";
 
-const PASSCODE = "correct-horse-battery-staple";
+const PASSCODE = "tiny-pass";
 const ID = "https://academy.claude.com/courses/claude-platform-101";
 
 // Keep TEST_DATABASE_URL local: Bun drops parallel TLS connections, which Node (on Vercel) doesn't.
@@ -36,6 +38,7 @@ test("the first requests to a new database can arrive together", async () => {
 beforeEach(async () => {
   await db.query("CREATE TABLE IF NOT EXISTS learn_ticks (id text PRIMARY KEY)");
   await db.query("TRUNCATE learn_ticks");
+  await db.query("DROP TABLE IF EXISTS learn_guesses");
   env.DATABASE_URL = url;
   env.LEARN_PASSCODE = PASSCODE;
 });
@@ -113,15 +116,49 @@ test("bad input is refused", async () => {
 });
 
 test("a database failure is reported, never shown as an empty list", async () => {
-  const cookie = await unlock();
-  env.DATABASE_URL = "postgres://nobody:secret@127.0.0.1:1/none";
+  const down = "postgres://nobody:secret@127.0.0.1:1/none";
+  env.DATABASE_URL = down;
+  const cookie = `learn_key=${createHmac("sha256", down).update(PASSCODE).digest("hex")}`;
   expect((await GET(request("GET"))).status).toBe(502);
   expect((await PATCH(request("PATCH", { add: [ID] }, cookie))).status).toBe(502);
 });
 
-test("missing setup or a short passcode keeps editing closed", async () => {
-  env.LEARN_PASSCODE = "short";
-  expect((await POST(request("POST", { passcode: "short" }))).status).toBe(503);
+test("guessing stops after 10 tries, even with the right passcode or all at once", async () => {
+  const guess = (passcode: string) => POST(request("POST", { passcode }));
+  const burst = await Promise.all(Array.from({ length: 15 }, () => guess("wrong")));
+  expect(burst.filter((res) => res.status === 401)).toHaveLength(10);
+  expect(burst.filter((res) => res.status === 429)).toHaveLength(5);
+  expect((await guess(PASSCODE)).status).toBe(429);
+
+  await db.query("UPDATE learn_guesses SET since = since - interval '61 minutes'");
+  expect((await guess(PASSCODE)).status).toBe(200);
+});
+
+test("unlocked devices keep working while guesses are blocked", async () => {
+  const cookie = await unlock();
+  for (let i = 0; i < 11; i++) await POST(request("POST", { passcode: "wrong" }));
+  expect((await PATCH(request("PATCH", { add: [ID] }, cookie))).status).toBe(200);
+});
+
+test("unlocking clears earlier wrong guesses", async () => {
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < 5; i++) await POST(request("POST", { passcode: "wrong" }));
+    expect(await unlock()).toContain("learn_key=");
+  }
+});
+
+test("the cookie can't be worked out from the passcode alone", async () => {
+  const forged = createHash("sha256").update(PASSCODE).digest("hex");
+  expect((await PATCH(request("PATCH", { add: [ID] }, `learn_key=${forged}`))).status).toBe(401);
+  expect(await unlock()).not.toContain(forged);
+});
+
+test("no guess is checked while the database can't count it", async () => {
+  env.DATABASE_URL = "postgres://nobody:secret@127.0.0.1:1/none";
+  expect((await POST(request("POST", { passcode: PASSCODE }))).status).toBe(502);
+});
+
+test("missing setup keeps editing closed", async () => {
   env.LEARN_PASSCODE = undefined;
   expect((await POST(request("POST", { passcode: "" }))).status).toBe(503);
   expect((await PATCH(request("PATCH", { add: [ID] }))).status).toBe(401);
