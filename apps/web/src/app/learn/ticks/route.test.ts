@@ -147,6 +147,15 @@ test("unlocking clears earlier wrong guesses", async () => {
   }
 });
 
+test("the right passcode still unlocks when clearing the count fails", async () => {
+  await POST(request("POST", { passcode: "wrong" }));
+  await db.query(`CREATE OR REPLACE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql
+    AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$`);
+  await db.query(`CREATE TRIGGER refuse BEFORE DELETE ON learn_guesses
+    FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse()`);
+  expect(await unlock()).toContain("learn_key=");
+});
+
 test("the cookie can't be worked out from the passcode alone", async () => {
   const forged = createHash("sha256").update(PASSCODE).digest("hex");
   expect((await PATCH(request("PATCH", { add: [ID] }, `learn_key=${forged}`))).status).toBe(401);

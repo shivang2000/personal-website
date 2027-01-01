@@ -124,7 +124,8 @@ export async function POST(req: Request) {
       return fail("Too many wrong passcodes. Try again in an hour.", 429);
     }
     if (!same(body.data.passcode, passcode)) return fail("That passcode isn't right.", 401);
-    await client.query("DELETE FROM learn_guesses");
+    // Best effort: a failed cleanup mustn't refuse the right passcode.
+    await client.query("DELETE FROM learn_guesses").catch(() => {});
     return reply({ canEdit: true }, 200, {
       "set-cookie": `${COOKIE}=${key}; Path=/learn; Max-Age=${YEAR}; HttpOnly; Secure; SameSite=Strict`,
     });
