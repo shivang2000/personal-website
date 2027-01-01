@@ -66,7 +66,6 @@ function Header() {
 function Hero() {
 	const { lead, tail, layers } = splitPitch(person.pitch);
 	const [firstSentence] = splitFirstSentence(person.intro);
-	const openTo = person.availability.replace(/^Open to /, "");
 
 	return (
 		<section id="top" className={s.hero} data-chapter="ground" aria-labelledby="hero-title">
@@ -106,8 +105,8 @@ function Hero() {
 					<dd>{person.location}</dd>
 				</div>
 				<div className={s.statusCell}>
-					<dt>open to</dt>
-					<dd>{openTo}</dd>
+					<dt>works</dt>
+					<dd>{person.availability}</dd>
 				</div>
 			</dl>
 		</section>
@@ -118,8 +117,7 @@ function Hero() {
 
 function Record() {
 	const [headline, ...rest] = proof;
-	const exit = caseStudies.find((c) => c.slug === "kubernetes-exit");
-	const measuredAs = exit?.results[0]?.label;
+	const study = caseStudies.find((c) => c.slug === headline?.ref.id);
 
 	return (
 		<section id="record" className={s.record} data-chapter="ground" aria-labelledby="record-title">
@@ -134,9 +132,9 @@ function Record() {
 							{headline.unit ? <span className={s.bigUnit}>{headline.unit}</span> : null}
 						</p>
 						<p className={s.bigCaption}>
-							{capitalise(headline.label)}.{measuredAs ? ` Counted as ${measuredAs}.` : null}{" "}
-							{exit ? (
-								<a href={`#${exit.slug}`} className={s.inlineLink}>
+							{capitalise(headline.label)}.{" "}
+							{study ? (
+								<a href={`#${study.slug}`} className={s.inlineLink}>
 									Read the report
 								</a>
 							) : null}

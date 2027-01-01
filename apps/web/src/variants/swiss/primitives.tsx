@@ -5,7 +5,7 @@ import { person } from "@/lib/data/profile";
 
 import s from "./swiss.module.css";
 
-export const mailto = `mailto:${person.email}?subject=${encodeURIComponent("Let's talk about a role")}`;
+export const mailto = `mailto:${person.email}?subject=${encodeURIComponent("Let's talk")}`;
 
 /** Two-digit index, the way a Swiss sheet numbers its parts. */
 export const pad = (n: number) => String(n).padStart(2, "0");
