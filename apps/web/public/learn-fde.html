@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Forward deployed path</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<link href="/learn.css" rel="stylesheet">
+</head>
+<body>
+
+<header class="band hero"><div class="in">
+<div class="top"><div><h1>From shipping features to solving customers' problems</h1>
+<p id="sum"></p></div>
+<section class="next" aria-live="polite" id="next"></section></div>
+<div class="sync"><p id="msg" role="status">Loading ticks…</p>
+<button class="btn alt" type="button" id="retry" hidden>Try again</button>
+<form id="unlock" hidden><label>Passcode<input type="password" id="passcode" autocomplete="current-password" required></label><button class="btn alt" type="submit" id="go">Unlock</button></form></div>
+<nav class="map" id="map" aria-label="Stages"></nav>
+</div></header>
+
+<section class="band"><div class="in key">
+<div><b style="color:var(--teal)">Learn a little</b><p>The left side is short reading, all free. Read enough to start, then move on.</p></div>
+<div><b style="color:var(--out)">Follow the arrow and do it</b><p>The right side is the real work. Most of your hours belong here, with a real customer.</p></div>
+<div><b>Move on when it's proven</b><p>Each stage ends with a result someone else can check. If time is short, skip reading before you skip this.</p></div>
+</div></section>
+
+<main id="path"></main>
+
+<div class="bar" id="bar" hidden><p id="warn"></p><button class="btn alt" type="button" id="dismiss">Dismiss</button></div>
+
+<footer class="band foot"><div class="in">
+<p>Ticks sync to every device that opens this page. Only someone with the passcode can change them.</p>
+<p>This goes alongside the <a href="/learn">AI engineer path</a>. Reading times are estimates.</p>
+<div id="reset" hidden><button type="button" id="clear">Clear my ticks</button></div>
+</div></footer>
+
+<script src="/learn.js"></script>
+<script>{
+const r=(u,t,m,n,k='Guide')=>({u,t,m,n,k}),d=(id,t,n)=>({id:'fde-'+id,t,n}),p=(s,t,n)=>({u:'/learn#stage-'+s,t,n,k:'AI engineer path'});
+const S=[
+{t:'What the job is',w:'January',y:'A forward deployed engineer works with one customer at a time, finds the real problem and ships the fix inside their systems.',legs:[
+ {a:[r('https://review.firstround.com/so-you-want-to-hire-a-forward-deployed-engineer/','So you want to hire a forward deployed engineer',30,'What teams look for, from people who built them'),r('https://www.barry.ooo/posts/fde-culture','Understanding forward deployed engineering',10,'By a former Palantir deployment strategist')],
+  o:[d('case','Write up one project you shipped as a customer case','One page: the problem, the rules you settled, the rollout, the result. Nothing confidential'),d('tell','Tell it out loud in three minutes','Record it and listen back once')]}],
+ b:'Someone outside engineering can repeat the problem and the result back to you.'},
+{t:'Find a real customer',w:'January',y:'The most important stage. Everything after it gets built for this person, so start asking before you feel ready.',legs:[
+ {a:[r('https://www.producttalk.org/product-discovery/','Product discovery basics',15,'How to ask about problems without pitching'),r('https://a16z.com/a-framework-for-finding-a-design-partner/','A framework for finding a design partner',20,'What each side commits to')],
+  o:[d('ask','Ask ten people or small businesses about one painful task','A clinic, a shop, a charity, a small agency. Not your employer'),d('interviews','Run three 30-minute interviews','Watch them do the task if they let you')]},
+ {a:[r('https://www.producttalk.org/opportunity-solution-trees/','Opportunity solution trees',30,'Link the goal to the problems under it')],
+  o:[d('scope','Write a one-page scope','The problem, what you won\'t do, and one number to improve')]}],
+ b:'One person outside your employer has agreed to use what you build and to let you measure it.'},
+{t:'Break down vague problems',w:'January to June, twice a month',y:'Customers bring a mess, not a ticket. Practise turning it into a small first version. Keep this going alongside the later stages.',legs:[
+ {a:[r('https://www.palantir.com/docs/foundry/ontology/overview','Palantir ontology overview',20,'A way to name the things, links and actions in a business','Docs'),r('https://www.industrialempathy.com/posts/design-docs-at-google/','Design docs at Google',25,'Goals, non-goals and the options you rejected')],
+  o:[d('cases','Do two timed 45-minute cases a month','Goal, users, data, what can fail, and a first version you could ship in two weeks'),d('roleplay','Repeat one with a friend playing the customer','Ask them to change their mind halfway through')]}],
+ b:'You\'ve done six cases, and in each one you asked questions before you drew anything.'},
+{t:'Measure before you build',w:'February',y:'Agree what good looks like using real examples. It settles arguments later and shows whether a change helped.',legs:[
+ {a:[p(3,'Evals','Do this stage first if you haven\'t'),r('https://hamel.dev/blog/posts/evals/','Your AI product needs evals',25,'Read the failures before adding more tests')],
+  o:[d('examples','Collect 30 real examples from your customer','Each with the right answer. Remove personal details'),d('baseline','Score the simplest version that could work','Plain rules or one prompt is fine')]},
+ {a:[r('https://huyenchip.com/2025/01/07/agents.html','Agents, by Chip Huyen',50,'How agents plan, use tools and fail'),r('https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf','A practical guide to building agents',90,'OpenAI\'s view, to balance the Anthropic reading','PDF')],
+  o:[d('agent-or-not','Decide in writing whether this needs an agent','Most first versions don\'t'),d('failures','Group the failures and fix the biggest group','Then score the same examples again')]}],
+ b:'You can show a before and after score on the same examples.'},
+{t:'Answers from their documents',w:'March',y:'Search over a company\'s own files is one of the most common requests. If your customer doesn\'t need it, build a small one on public documents.',legs:[
+ {a:[r('https://www.anthropic.com/research/contextual-retrieval','Contextual retrieval',15,'Fewer missed results, with the numbers','Article'),r('https://github.com/pgvector/pgvector','pgvector',45,'Vector search inside Postgres','Repo')],
+  o:[d('search','Build it in Python and Postgres','Compare it with plain keyword search on your 30 examples')]},
+ {a:[r('https://eugeneyan.com/writing/llm-patterns','Patterns for building LLM systems',90,'Read the retrieval and guardrails parts')],
+  o:[d('permissions','Filter by the user\'s permissions before the model sees anything','Then try to get a restricted file out of it'),d('abstain','Make it say when it doesn\'t know','Include questions the files can\'t answer')]}],
+ b:'Your tests leak no restricted document, and every answer links to its source.'},
+{t:'Put it in their hands',w:'April',y:'A pilot is a fixed test with a target agreed first, so nobody has to argue about whether it worked.',legs:[
+ {a:[r('https://opentelemetry.io/docs/languages/python/getting-started/','OpenTelemetry for Python',90,'See each request from start to finish','Docs'),r('https://github.com/open-telemetry/semantic-conventions-genai','OpenTelemetry for AI calls',30,'Standard names for tokens, tools and delays','Repo')],
+  o:[d('deploy','Deploy it with traces, cost per task and an off switch','Keep a person in charge of anything that can\'t be undone')]},
+ {a:[r('https://sre.google/sre-book/service-level-objectives/','Service level objectives',25,'Turn "reliable" into a number','Chapter'),r('https://docs.pagerduty.com/ops-guides/incident-response-guide','PagerDuty incident response guide',90,'Skim it now and keep it for a bad day')],
+  o:[d('pilot','Run a four-week pilot','Write down the target and the end date first. Check in every week'),d('runbook','Write a runbook someone else can follow','What breaks, how you notice, what to do')]}],
+ b:'Your customer has used it for four weeks, and you have their number from before and after.'},
+{t:'Show it and defend it',w:'May',y:'The work only counts if the person paying can see what changed.',legs:[
+ {a:[r('https://greatdemo.com/illustrations-doing-the-last-thing-first/','Do the last thing first',25,'Open a demo with the result'),r('https://staffeng.com/guides/present-to-executives/','Present to executives',15,'Lead with the decision you need')],
+  o:[d('demo','Record a three-minute demo','The result goes in the first 30 seconds'),d('pushback','Present it to someone who will push back','Ask them to question the cost and the risks')]},
+ {a:[r('https://www.finops.org/framework/capabilities/unit-economics/','Unit economics',25,'Cost per task, not cost per month'),r('https://developers.google.com/tech-writing','Google technical writing courses',240,'Optional. Do the first one if your writing feels slow','Course')],
+  o:[d('business-case','Write a one-page business case','What it cost, what it saved, what could go wrong')]}],
+ b:'The demo, the business case and the scores are public, with your customer\'s permission.'},
+{t:'Messy data and old systems',w:'June',y:'Real exports are broken and real systems repeat themselves. Show you can handle both.',legs:[
+ {a:[r('https://duckdb.org/docs/2.0/data/csv/overview','DuckDB: CSV import',30,'Inspect a broken file in minutes','Docs'),r('https://www.postgresql.org/docs/current/using-explain.html','Postgres: using EXPLAIN',45,'Read why a query is slow','Docs'),r('https://use-the-index-luke.com/','Use the index, Luke',180,'The core chapters are enough','Book')],
+  o:[d('clean','Clean a large public dataset after breaking it on purpose','USAspending works well. Set aside the rows you can\'t fix'),d('slow-query','Make one slow query fast','Keep the plan from before and after')]},
+ {a:[r('https://docs.stripe.com/webhooks','Stripe: webhooks',30,'Signatures, retries and repeats','Docs'),r('https://workos.com/docs/sso','WorkOS: single sign-on',60,'How company sign-in really works','Docs'),r('https://datatracker.ietf.org/doc/html/rfc9700','OAuth security best practice',null,'Keep it open as a reference','Standard')],
+  o:[d('replay','Send the same webhook five times','Prove the action happens once')]}],
+ b:'A broken file goes in, clean rows come out, and a report lists what was rejected and why.'},
+{t:'Security review and private cloud',w:'July onwards',y:'Optional. Larger customers ask for this before they let anything in. Do it when a real project needs it.',legs:[
+ {a:[r('https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html','OWASP: AI agent security',35,'What to lock down, and how'),r('https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats','STRIDE threat types',15,'Six questions to ask of any design','Docs'),r('https://github.com/google/vsaq','Google security questionnaire',null,'The kind of form customers send','Repo')],
+  o:[d('threats','Write a threat model for your pilot','One page, worst risk first'),d('questionnaire','Answer the web app questionnaire for it','Say so where the honest answer is no')]},
+ {a:[r('https://aws.amazon.com/blogs/architecture/building-saas-services-for-aws-customers-with-privatelink/','AWS PrivateLink for SaaS',25,'Reach a customer\'s network without the internet','Article'),r('https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html','Private endpoints for Bedrock',20,'Keep model calls inside their network','Docs'),r('https://docs.databricks.com/aws/en/security/network/classic/customer-managed-vpc','Databricks in a customer\'s own network',30,'How a large vendor does it','Docs')],
+  o:[d('private','Deploy your pilot in a private network','Prove it can\'t reach the internet, then tear it down to stop the bill')]}],
+ b:'You could hand both documents to a customer\'s security team today.'}];
+learnPath(S,{id:'fde-build',a:'Learn',o:'Then do it',hrs:'of reading',out:'Then do step',back:'Back to reading, step',end:'Check you can prove it',make:'Move on when',next:'Prove it: ',tick:'Proven: stage',
+ sum:(learn,todo,mins)=>`${todo.length} things to do and ${learn.length} short reads, in order. About ${Math.round(mins(learn.filter(x=>x.s<8))/60)} hours of reading cover the main path; the rest is work with a real customer. The last stage is optional.`});
+}</script>
+</body>
+</html>
