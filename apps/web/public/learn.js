@@ -1,4 +1,4 @@
-// Draws a learning path and syncs its ticks. Used by learn.html and learn-fde.html.
+// Draws a learning path and syncs its ticks.
 // S: stages {t title, y why, w when, legs:[{a: left lane, o: right lane}], b: closing task}.
 // L: the page's own wording. L.id prefixes the closing tasks' tick ids.
 // All pages share one list of ticks, so ids must be unique across pages.
